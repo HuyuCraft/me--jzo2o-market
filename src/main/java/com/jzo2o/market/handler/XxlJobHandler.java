@@ -1,17 +1,17 @@
 package com.jzo2o.market.handler;
 
+import com.jzo2o.market.enums.ActivityStatusEnum;
+import com.jzo2o.market.enums.CouponStatusEnum;
+import com.jzo2o.market.model.domain.Activity;
+import com.jzo2o.market.model.domain.Coupon;
 import com.jzo2o.market.service.IActivityService;
 import com.jzo2o.market.service.ICouponService;
-import com.jzo2o.redis.annotations.Lock;
-import com.jzo2o.redis.constants.RedisSyncQueueConstants;
 import com.jzo2o.redis.sync.SyncManager;
 import com.xxl.job.core.handler.annotation.XxlJob;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
-
-import static com.jzo2o.market.constants.RedisConstants.Formatter.*;
-import static com.jzo2o.market.constants.RedisConstants.RedisKey.COUPON_SEIZE_SYNC_QUEUE_NAME;
+import java.time.LocalDateTime;
 
 @Component
 public class XxlJobHandler {
@@ -33,7 +33,19 @@ public class XxlJobHandler {
      */
     @XxlJob("updateActivityStatus")
     public void updateActivitySatus(){
-
+        activityService.lambdaUpdate()
+                .eq(Activity::getStatus, ActivityStatusEnum.NO_DISTRIBUTE.getStatus())
+                .lt(Activity::getDistributeStartTime, LocalDateTime.now())//优惠券已生效
+                .set(Activity::getStatus, ActivityStatusEnum.DISTRIBUTING.getStatus())
+                .update();
+        activityService.lambdaUpdate()
+                .and(w ->
+                        w.eq(Activity::getStatus, ActivityStatusEnum.DISTRIBUTING.getStatus())
+                        .or()
+                        .eq(Activity::getStatus, ActivityStatusEnum.NO_DISTRIBUTE.getStatus()))
+                .lt(Activity::getDistributeEndTime, LocalDateTime.now())//优惠券已失效
+                .set(Activity::getStatus, ActivityStatusEnum.LOSE_EFFICACY.getStatus())
+                .update();
     }
 
     /**
@@ -41,7 +53,11 @@ public class XxlJobHandler {
      */
     @XxlJob("processExpireCoupon")
     public void processExpireCoupon() {
-
+        couponService.lambdaUpdate()
+                .eq(Coupon::getStatus, CouponStatusEnum.NO_USE.getStatus())
+                .lt(Coupon::getValidityTime, LocalDateTime.now())
+                .set(Coupon::getStatus, CouponStatusEnum.INVALID.getStatus())
+                .update();
     }
 
 
