@@ -25,6 +25,9 @@ public class XxlJobHandler {
     @Resource
     private ICouponService couponService;
 
+    @Resource
+    private IssuedCouponHandlerJob issuedCouponHandlerJob;
+
     /**
      * 活动状态修改，
      * 1.活动进行中状态修改
@@ -58,6 +61,14 @@ public class XxlJobHandler {
                 .lt(Coupon::getValidityTime, LocalDateTime.now())
                 .set(Coupon::getStatus, CouponStatusEnum.INVALID.getStatus())
                 .update();
+    }
+
+    /**
+     * 自动发放优惠券
+     */
+    @XxlJob("issueCouponJob")
+    public void issueCouponJob() {
+        issuedCouponHandlerJob.start();
     }
 
 

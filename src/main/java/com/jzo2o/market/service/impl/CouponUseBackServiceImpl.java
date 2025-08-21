@@ -3,6 +3,7 @@ package com.jzo2o.market.service.impl;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.jzo2o.api.market.dto.request.CouponUseBackReqDTO;
 import com.jzo2o.common.expcetions.ForbiddenOperationException;
+import com.jzo2o.common.utils.IdUtils;
 import com.jzo2o.market.enums.CouponStatusEnum;
 import com.jzo2o.market.mapper.CouponUseBackMapper;
 import com.jzo2o.market.model.domain.Coupon;
@@ -53,6 +54,7 @@ public class CouponUseBackServiceImpl extends ServiceImpl<CouponUseBackMapper, C
                 .one();
         // 保存优惠券使用退回记录
         CouponUseBack couponUseBack = new CouponUseBack()
+                .setId(IdUtils.getSnowflakeNextId())
                 .setCouponId(couponUseBackReqDTO.getId())
                 .setUserId(couponUseBackReqDTO.getUserId())
                 .setUseBackTime(LocalDateTime.now())

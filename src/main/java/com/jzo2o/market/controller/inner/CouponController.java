@@ -61,4 +61,5 @@ public class CouponController implements CouponApi {
     public void useBack(@RequestBody CouponUseBackReqDTO couponUseBackReqDTO) {
         couponUseBackService.useBack(couponUseBackReqDTO);
     }
+
 }

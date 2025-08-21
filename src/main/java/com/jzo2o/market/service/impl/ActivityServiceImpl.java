@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.jzo2o.common.expcetions.ForbiddenOperationException;
 import com.jzo2o.common.model.PageResult;
+import com.jzo2o.common.utils.IdUtils;
 import com.jzo2o.market.enums.ActivityStatusEnum;
 import com.jzo2o.market.enums.CouponStatusEnum;
 import com.jzo2o.market.mapper.ActivityMapper;
@@ -54,6 +55,10 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
         Activity activity = BeanUtil.copyProperties(reqDTO, Activity.class);
         activity.setStatus(ActivityStatusEnum.NO_DISTRIBUTE.getStatus())
                 .setStockNum(reqDTO.getTotalNum());
+        // 生成活动编号
+        if(reqDTO.getId() == null) {
+            activity.setId(IdUtils.getSnowflakeNextId());
+        }
         // 保存修改活动
         ActivityServiceImpl proxy = (ActivityServiceImpl) AopContext.currentProxy();
         proxy.saveOrUpdate(activity);

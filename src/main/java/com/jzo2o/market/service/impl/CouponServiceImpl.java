@@ -8,6 +8,7 @@ import com.jzo2o.api.market.dto.response.AvailableCouponsResDTO;
 import com.jzo2o.api.market.dto.response.CouponUseResDTO;
 import com.jzo2o.common.expcetions.ForbiddenOperationException;
 import com.jzo2o.common.model.PageResult;
+import com.jzo2o.common.utils.IdUtils;
 import com.jzo2o.common.utils.UserContext;
 import com.jzo2o.market.enums.ActivityTypeEnum;
 import com.jzo2o.market.enums.CouponStatusEnum;
@@ -182,6 +183,7 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
         }
         //保存优惠券使用记录
         CouponWriteOff couponWriteOff = CouponWriteOff.builder()
+                .id(IdUtils.getSnowflakeNextId())
                 .couponId(coupon.getId())
                 .userId(coupon.getUserId())
                 .ordersId(couponUseReqDTO.getOrdersId())
