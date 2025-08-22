@@ -42,7 +42,7 @@ public class CouponUseBackServiceImpl extends ServiceImpl<CouponUseBackMapper, C
     @Transactional
     public void useBack(CouponUseBackReqDTO couponUseBackReqDTO) {
         // 参数校验
-        if (couponUseBackReqDTO == null|| couponUseBackReqDTO.getId() == null||
+        if (couponUseBackReqDTO == null||
         couponUseBackReqDTO.getUserId() == null|| couponUseBackReqDTO.getOrdersId() == null){
             throw new ForbiddenOperationException("参数异常");
         }
@@ -50,25 +50,24 @@ public class CouponUseBackServiceImpl extends ServiceImpl<CouponUseBackMapper, C
         CouponWriteOff writeOff = couponWriteOffService.lambdaQuery()
                 .eq(CouponWriteOff::getOrdersId, couponUseBackReqDTO.getOrdersId())
                 .eq(CouponWriteOff::getUserId, couponUseBackReqDTO.getUserId())
-                .eq(CouponWriteOff::getCouponId, couponUseBackReqDTO.getId())
                 .one();
         // 保存优惠券使用退回记录
         CouponUseBack couponUseBack = new CouponUseBack()
                 .setId(IdUtils.getSnowflakeNextId())
-                .setCouponId(couponUseBackReqDTO.getId())
+                .setCouponId(writeOff.getCouponId())
                 .setUserId(couponUseBackReqDTO.getUserId())
                 .setUseBackTime(LocalDateTime.now())
                 .setWriteOffTime(writeOff.getWriteOffTime());
         save(couponUseBack);
         //获取优惠券
-        Coupon coupon = couponService.getById(couponUseBackReqDTO.getId());
+        Coupon coupon = couponService.getById(writeOff.getCouponId());
         if (coupon == null){
             throw new ForbiddenOperationException("优惠券不存在");
         }
         //优惠券已失效
         if (coupon.getValidityTime().isBefore(LocalDateTime.now())){
             boolean update = couponService.lambdaUpdate()
-                    .eq(Coupon::getId, couponUseBackReqDTO.getId())
+                    .eq(Coupon::getId, writeOff.getCouponId())
                     .set(Coupon::getStatus, CouponStatusEnum.VOIDED.getStatus())
                     .update();
             if (!update){
@@ -78,7 +77,7 @@ public class CouponUseBackServiceImpl extends ServiceImpl<CouponUseBackMapper, C
         //优惠券设置未使用
         if (coupon.getValidityTime().isAfter(LocalDateTime.now())){
             boolean update = couponService.lambdaUpdate()
-                    .eq(Coupon::getId, couponUseBackReqDTO.getId())
+                    .eq(Coupon::getId, writeOff.getCouponId())
                     .set(Coupon::getStatus, CouponStatusEnum.NO_USE.getStatus())
                     .set(Coupon::getOrdersId, null)
                     .set(Coupon::getUseTime, null)

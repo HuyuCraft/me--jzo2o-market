@@ -35,8 +35,7 @@ public class CouponController implements CouponApi {
             @ApiImplicitParam(name = "userId", value = "用户id", required = true, dataTypeClass = BigDecimal.class)
     })
     public List<AvailableCouponsResDTO> getAvailable(@RequestParam("userId") Long userId,@RequestParam("totalAmount") BigDecimal totalAmount) {
-        List<AvailableCouponsResDTO> available = couponService.getAvailable(userId, totalAmount);
-        return available;
+        return couponService.getAvailable(userId, totalAmount);
     }
 
     /**
@@ -47,8 +46,7 @@ public class CouponController implements CouponApi {
     @ApiOperation("优惠券使用")
     @Override
     public CouponUseResDTO use(@RequestBody CouponUseReqDTO couponUseReqDTO) {
-        CouponUseResDTO couponUseResDTO = couponService.use(couponUseReqDTO);
-        return couponUseResDTO;
+        return couponService.use(couponUseReqDTO);
     }
 
     /**

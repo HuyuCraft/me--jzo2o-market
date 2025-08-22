@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.jzo2o.api.market.dto.request.CouponUseReqDTO;
 import com.jzo2o.api.market.dto.response.AvailableCouponsResDTO;
 import com.jzo2o.api.market.dto.response.CouponUseResDTO;
+import com.jzo2o.common.expcetions.BadRequestException;
 import com.jzo2o.common.expcetions.ForbiddenOperationException;
 import com.jzo2o.common.model.PageResult;
 import com.jzo2o.common.utils.IdUtils;
@@ -33,6 +34,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -83,13 +85,17 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
      */
     @Override
     public List<CouponInfoResDTO> myCouponByStatus(Integer status, Long lastId) {
+        // 1.校验
+        if (status > 3 || status < 1) {
+            throw new BadRequestException("请求状态不存在");
+        }
         //获取当前用户
         Long userId = UserContext.currentUserId();
         //查询我的优惠券
         List<Coupon> coupons = lambdaQuery()
                 .eq(Coupon::getUserId , userId)
                 .eq(Coupon::getStatus , status)
-                .le(lastId != null,Coupon::getId , lastId)
+                .lt(lastId != null,Coupon::getId , lastId)
                 .orderByDesc(Coupon::getId)
                 .last("limit 10")
                 .list();
@@ -126,17 +132,35 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
             return Collections.emptyList();
         }
         List<AvailableCouponsResDTO> availableCoupons = coupons.stream()
+                .peek(coupon -> {
+                    extracted(totalAmount, coupon);
+                })
                 .filter(coupon -> {
                     // 保留：不是金额满减型，或者虽然是金额满减型但折扣金额 < 总金额
                     if (coupon.getType() == ActivityTypeEnum.AMOUNT_DISCOUNT.getType()) {
-                        return coupon.getDiscountAmount().compareTo(totalAmount) < 0;
+                        return coupon.getDiscountAmount().compareTo(totalAmount) <= 0;
                     }
                     return true; // 其他类型直接保留
                 })
                 .map(coupon -> BeanUtil.copyProperties(coupon, AvailableCouponsResDTO.class))
+                //排序 根据优惠金额从大到小
+                .sorted(Comparator.comparing(AvailableCouponsResDTO::getDiscountAmount).reversed())
                 .collect(Collectors.toList());
 
         return availableCoupons;
+    }
+
+    private static void extracted(BigDecimal totalAmount, Coupon coupon) {
+        if (coupon.getType() == ActivityTypeEnum.AMOUNT_DISCOUNT.getType()
+        && coupon.getDiscountAmount().compareTo(totalAmount) >= 0){
+            //减去0.01
+            coupon.setDiscountAmount(totalAmount.subtract(BigDecimal.valueOf(0.01)));
+        }
+        if (coupon.getType() == ActivityTypeEnum.RATE_DISCOUNT.getType() && coupon.getDiscountRate()!= null){
+            BigDecimal rate = new BigDecimal(coupon.getDiscountRate()).divide(new BigDecimal("100"), 2 ,RoundingMode.HALF_UP);
+            BigDecimal Amount = totalAmount.multiply(rate).setScale(2, RoundingMode.HALF_UP);
+            coupon.setDiscountAmount(totalAmount.subtract(Amount));
+        }
     }
 
     /**
@@ -199,9 +223,9 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
         }
         CouponUseResDTO couponUseResDTO = new CouponUseResDTO();
         //金额满减型
-        if (coupon.getType() == ActivityTypeEnum.AMOUNT_DISCOUNT.getType() && coupon.getDiscountAmount() != null){
+        /*if (coupon.getType() == ActivityTypeEnum.AMOUNT_DISCOUNT.getType() && coupon.getDiscountAmount() != null){
             if (coupon.getDiscountAmount().compareTo(couponUseReqDTO.getTotalAmount()) >= 0){
-                throw new ForbiddenOperationException("金额不满足条件");
+                coupon.setDiscountAmount(couponUseReqDTO.getTotalAmount().subtract(BigDecimal.valueOf(0.01)));
             }
             couponUseResDTO.setDiscountAmount(coupon.getDiscountAmount());
         }
@@ -210,7 +234,9 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
             BigDecimal rate = new BigDecimal(coupon.getDiscountRate()).divide(new BigDecimal("100"), 2 ,RoundingMode.HALF_UP);
             BigDecimal Amount = couponUseReqDTO.getTotalAmount().multiply(rate).setScale(2, RoundingMode.HALF_UP);
             couponUseResDTO.setDiscountAmount(couponUseReqDTO.getTotalAmount().subtract(Amount));
-        }
+        }*/
+        extracted(couponUseReqDTO.getTotalAmount(), coupon);
+        couponUseResDTO.setDiscountAmount(coupon.getDiscountAmount());
 
         return couponUseResDTO;
     }
