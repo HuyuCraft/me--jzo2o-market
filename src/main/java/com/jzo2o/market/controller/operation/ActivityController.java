@@ -8,44 +8,45 @@ import com.jzo2o.market.service.IActivityService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiOperation;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 
 @RestController("operationActivityController")
 @RequestMapping("/operation/activity")
-@Api(tags = "活动管理")
+@Api(tags = "运营端-活动相关接口")
 public class ActivityController {
 
     @Resource
     private IActivityService activityService;
 
-    @PostMapping("/save")
-    @ApiOperation("保存修改活动")
-    public void saveOrUpdate(@RequestBody ActivitySaveReqDTO reqDTO) {
-        activityService.saveOrUpdate(reqDTO);
-    }
-
     @GetMapping("/page")
-    @ApiOperation("分页查询活动")
-    public PageResult <ActivityInfoResDTO> page(ActivityQueryForPageReqDTO reqDTO) {
-         PageResult pageResult =activityService.pageQuery(reqDTO);
-         return pageResult;
+    @ApiOperation("运营端分页查询活动")
+    public PageResult<ActivityInfoResDTO> queryForPage(ActivityQueryForPageReqDTO activityQueryForPageReqDTO) {
+        return activityService.queryForPage(activityQueryForPageReqDTO);
     }
 
     @GetMapping("/{id}")
-    @ApiOperation("查询优惠券活动详情")
-    @ApiImplicitParam(name = "id", value = "优惠券活动id", required = true, dataType = "Long")
-    public ActivityInfoResDTO queryById(@PathVariable Long id) {
-        //查询优惠券活动详情
-        ActivityInfoResDTO activity = activityService.queryActivityDetailById(id);
-        return activity;
+    @ApiOperation("查询活动详情")
+    @ApiImplicitParam(name = "id", value = "活动id", required = true, dataTypeClass = Long.class)
+    public ActivityInfoResDTO getDetail(@PathVariable("id") Long id) {
+        return activityService.queryById(id);
+    }
+
+    @PostMapping("/save")
+    @ApiOperation("活动保存")
+    public void save(@Validated @RequestBody ActivitySaveReqDTO activitySaveReqDTO) {
+        activityService.save(activitySaveReqDTO);
     }
 
     @PostMapping("/revoke/{id}")
-    @ApiOperation("撤销活动")
-    @ApiImplicitParam(name = "id", value = "优惠券活动id", required = true, dataType = "Long")
-    public void revoke(@PathVariable Long id) {
+    @ApiOperation("活动撤销")
+    @ApiImplicitParam(name = "id", value = "活动id", required = true, dataTypeClass = Long.class)
+    public void revoke(@PathVariable("id") Long id) {
         activityService.revoke(id);
+
     }
+
+
 }

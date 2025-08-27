@@ -1,8 +1,8 @@
 spring:
   cloud:
     nacos:
-      username: ${NACOS_USERNAME}
-      password: ${NACOS_PASSWORD}
+#      username: ${NACOS_USERNAME}
+#      password: ${NACOS_PASSWORD}
       server-addr: ${NACOS_ADDR}
       config:
         namespace: ${NACOS_NAMESPACE}

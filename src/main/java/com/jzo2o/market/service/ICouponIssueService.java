@@ -8,30 +8,26 @@ import java.util.List;
 
 /**
  * <p>
- * 优惠券核销表 服务类
+ *  发放优惠券服务类
  * </p>
  *
- * @author itcast
- * @since 2023-09-22
+ * @author mrt
+ * @since  2023-09-23
  */
 public interface ICouponIssueService extends IService<CouponIssue> {
 
     /**
-     * 提交待发放优惠券数据
-     * @param couponIssueReqDTO
-     * @return
+     * 发放优惠券
      */
-    List<CouponIssue> save(CouponIssueReqDTO couponIssueReqDTO);
-
-    /**
-     * 立即发放优惠券
-     * @param couponIssueReqDTO
-     * @return
-     */
-    List<CouponIssue> issue(CouponIssueReqDTO couponIssueReqDTO);
+    void issue(CouponIssueReqDTO couponIssueReqDTO);
 
     /**
      * 自动发放优惠券
      */
     void autoIssue(Long activityId);
+
+    /**
+     * 提交待发放优惠券数据,保存到待发放优惠券表
+     */
+    List<CouponIssue> save(CouponIssueReqDTO couponIssueReqDTO);
 }

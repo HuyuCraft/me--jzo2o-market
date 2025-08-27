@@ -1,8 +1,9 @@
 package com.jzo2o.market.service;
 
-import com.baomidou.mybatisplus.extension.service.IService;
-import com.jzo2o.api.market.dto.request.CouponUseBackReqDTO;
 import com.jzo2o.market.model.domain.CouponUseBack;
+import com.baomidou.mybatisplus.extension.service.IService;
+
+import java.time.LocalDateTime;
 
 /**
  * <p>
@@ -14,10 +15,5 @@ import com.jzo2o.market.model.domain.CouponUseBack;
  */
 public interface ICouponUseBackService extends IService<CouponUseBack> {
 
-    /**
-     * 优惠券使用回退
-     *
-     * @param couponUseBackReqDTO
-     */
-    void useBack(CouponUseBackReqDTO couponUseBackReqDTO);
+    void add(Long couponId, Long userId, LocalDateTime writeOffTime);
 }

@@ -7,8 +7,10 @@ import com.jzo2o.market.enums.ActivityTypeEnum;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+import org.checkerframework.checker.units.qual.Length;
 import org.springframework.validation.annotation.Validated;
 
+import javax.validation.constraints.Max;
 import javax.validation.constraints.Min;
 import javax.validation.constraints.Null;
 import javax.validation.constraints.Size;
@@ -29,6 +31,8 @@ public class ActivitySaveReqDTO {
 
     @ApiModelProperty(value = "优惠券类型，1：满减，2：折扣",required = true)
     private Integer type;
+    @ApiModelProperty(value ="领取方式 0:线上领取，1：自动发放",required = true)
+    private Integer drawType;
     @ApiModelProperty(value = "满减限额，0：表示无门槛，其他值：最低消费金额")
     @Min(value = 0, message = "满额限制请输入大于/等于 0的整数")
     @Null(message = "满额限制为空，请输入满额限制")
@@ -76,10 +80,10 @@ public class ActivitySaveReqDTO {
         }
         // 发放时间
         if(distributeStartTime.isAfter(distributeEndTime)){
-            throw new BadRequestException("结束时间不能早于开始时间");
+            throw new BadRequestException("发放结束时间不能早于发放开始时间");
         }
-        if(distributeEndTime.isBefore(DateUtils.now())) {
-            throw new BadRequestException("发放时间已过期");
+        if(distributeStartTime.isBefore(DateUtils.now())) {
+            throw new BadRequestException("发放开始时间不能早于当前时间");
         }
     }
 

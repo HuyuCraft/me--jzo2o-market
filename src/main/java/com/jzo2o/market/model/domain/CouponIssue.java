@@ -7,6 +7,7 @@ import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 /**
  * <p>
@@ -28,6 +29,7 @@ public class CouponIssue implements Serializable {
      */
     @TableId(value = "id", type = IdType.NONE)
     private Long id;
+
 
     /**
      * 优惠券活动id

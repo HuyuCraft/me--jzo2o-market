@@ -1,11 +1,14 @@
 package com.jzo2o.market.handler;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.jzo2o.market.model.domain.CouponIssue;
+import com.jzo2o.market.model.dto.request.CouponIssueReqDTO;
 import com.jzo2o.market.service.ICouponIssueService;
 import lombok.extern.slf4j.Slf4j;
-import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
+import org.springframework.util.CollectionUtils;
 
-import java.util.concurrent.TimeUnit;
+import java.util.List;
 
 /**
  * @author Mr.M
@@ -34,34 +37,22 @@ public class IssuedCouponHandler implements Runnable {
         this.redissonClient = redissonClient;
     }
 
+    @Override
     public void run() {
-        //获取锁
+        //分布式锁名称
         String lockKey = "activity:issued:lock:" + activityId;
-        log.info("获取锁：{}", lockKey);
-        RLock lock = redissonClient.getLock(lockKey);
-        //尝试获取锁
-        try {
-            //尝试获取锁，最多等待1秒，上锁以后-1秒自动解锁 看门狗
-            boolean tryLock = lock.tryLock(1,-1, TimeUnit.SECONDS);
-            if(!tryLock){
-                log.info("获取锁失败：{}", lockKey);
-                return;
-            }
-            try {
-                //开始发放优惠券
-                log.info("开始发放优惠券：{}", activityId);
-                //批量发放优惠券
-                couponIssueService.autoIssue(activityId);
-            } catch (Exception e) {
-                log.error("发放优惠券失败：{}", e.getMessage());
-            }finally {
-                lock.unlock();
-            }
-    
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
+        //获取分布式锁
+        boolean tryLock = redissonClient.getLock(lockKey).tryLock();
+        if (!tryLock) {
+            log.warn("自动发放优惠券处理器未获取到锁，退出");
+            return;
         }
-
+        try {
+            //批量发放优惠券
+            couponIssueService.autoIssue(activityId);
+        }finally {
+            redissonClient.getLock(lockKey).unlock();
+        }
 
     }
 }

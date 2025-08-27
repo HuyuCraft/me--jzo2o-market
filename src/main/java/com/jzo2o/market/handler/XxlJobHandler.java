@@ -1,17 +1,17 @@
 package com.jzo2o.market.handler;
 
-import com.jzo2o.market.enums.ActivityStatusEnum;
-import com.jzo2o.market.enums.CouponStatusEnum;
-import com.jzo2o.market.model.domain.Activity;
-import com.jzo2o.market.model.domain.Coupon;
 import com.jzo2o.market.service.IActivityService;
 import com.jzo2o.market.service.ICouponService;
+import com.jzo2o.redis.annotations.Lock;
+import com.jzo2o.redis.constants.RedisSyncQueueConstants;
 import com.jzo2o.redis.sync.SyncManager;
 import com.xxl.job.core.handler.annotation.XxlJob;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
-import java.time.LocalDateTime;
+
+import static com.jzo2o.market.constants.RedisConstants.Formatter.*;
+import static com.jzo2o.market.constants.RedisConstants.RedisKey.COUPON_SEIZE_SYNC_QUEUE_NAME;
 
 @Component
 public class XxlJobHandler {
@@ -29,6 +29,16 @@ public class XxlJobHandler {
     private IssuedCouponHandlerJob issuedCouponHandlerJob;
 
     /**
+     * 活动预热每分钟执行一次
+     *
+     */
+    @XxlJob("activityPreheat")
+    public void activityPreHeat() {
+        activityService.preHeat();
+    }
+
+
+    /**
      * 活动状态修改，
      * 1.活动进行中状态修改
      * 2.活动已失效状态修改
@@ -36,31 +46,23 @@ public class XxlJobHandler {
      */
     @XxlJob("updateActivityStatus")
     public void updateActivitySatus(){
-        activityService.lambdaUpdate()
-                .eq(Activity::getStatus, ActivityStatusEnum.NO_DISTRIBUTE.getStatus())
-                .lt(Activity::getDistributeStartTime, LocalDateTime.now())//优惠券已生效
-                .set(Activity::getStatus, ActivityStatusEnum.DISTRIBUTING.getStatus())
-                .update();
-        activityService.lambdaUpdate()
-                .and(w ->
-                        w.eq(Activity::getStatus, ActivityStatusEnum.DISTRIBUTING.getStatus())
-                        .or()
-                        .eq(Activity::getStatus, ActivityStatusEnum.NO_DISTRIBUTE.getStatus()))
-                .lt(Activity::getDistributeEndTime, LocalDateTime.now())//优惠券已失效
-                .set(Activity::getStatus, ActivityStatusEnum.LOSE_EFFICACY.getStatus())
-                .update();
+        activityService.updateStatus();
+    }
+    /**
+     * 活动结束 处理任务 一天执行一次
+     * 1.删除结束活动的库存
+     * 2.删除结束活动的抢券列表
+     *
+     */
+    @XxlJob("activityFinish")
+    @Lock(formatter = ACTIVITY_FINISHED, startDog = true)
+    public void activityFinished() {
+        activityService.activityFinished();
     }
 
-    /**
-     * 已领取优惠券自动过期任务
-     */
     @XxlJob("processExpireCoupon")
     public void processExpireCoupon() {
-        couponService.lambdaUpdate()
-                .eq(Coupon::getStatus, CouponStatusEnum.NO_USE.getStatus())
-                .lt(Coupon::getValidityTime, LocalDateTime.now())
-                .set(Coupon::getStatus, CouponStatusEnum.INVALID.getStatus())
-                .update();
+        couponService.processExpireCoupon();
     }
 
     /**

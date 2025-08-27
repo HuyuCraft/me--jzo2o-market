@@ -2,8 +2,11 @@ package com.jzo2o.market.model.dto.request;
 
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.experimental.Accessors;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 /**
  * <p>
@@ -14,6 +17,8 @@ import java.io.Serializable;
  * @since 2024-09-23
  */
 @Data
+@EqualsAndHashCode(callSuper = false)
+@Accessors(chain = true)
 public class CouponIssueReqDTO implements Serializable {
 
     private static final long serialVersionUID = 1L;

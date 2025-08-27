@@ -17,4 +17,18 @@ import org.springframework.stereotype.Service;
 @Service
 public class CouponWriteOffServiceImpl extends ServiceImpl<CouponWriteOffMapper, CouponWriteOff> implements ICouponWriteOffService {
 
+    @Override
+    public CouponWriteOff queryByUserIdIdAndOrdersId(Long userId, Long ordersId) {
+        return lambdaQuery()
+                .eq(CouponWriteOff::getUserId, userId)
+                .eq(CouponWriteOff::getOrdersId, ordersId)
+                .one();
+    }
+
+    @Override
+    public Long countByActivityId(Long activityId) {
+        return lambdaQuery().eq(CouponWriteOff::getActivityId, activityId)
+                .count();
+    }
+
 }

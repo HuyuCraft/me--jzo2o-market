@@ -1,16 +1,17 @@
 package com.jzo2o.market.model.domain;
 
+import java.math.BigDecimal;
+
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
+import java.time.LocalDateTime;
+
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import java.io.Serializable;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
-
-import java.io.Serializable;
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 /**
  * <p>
@@ -42,9 +43,8 @@ public class Activity implements Serializable {
      * 使用类型，1：满减，2：折扣
      */
     private Integer type;
-
     /**
-     * 领取方式，0：直接领取，1：自动发放
+     * 领取方式 0:线上领取，1：自动发放
      */
     private Integer drawType;
 
@@ -84,14 +84,14 @@ public class Activity implements Serializable {
     private Integer status;
 
     /**
-     * 发放数量，0：表示无限量，其他正数表示最大发放量
+     * 发放数量
      */
     private Integer totalNum;
-
     /**
      * 库存数量
      */
     private Integer stockNum;
+
     /**
      * 创建时间
      */
