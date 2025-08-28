@@ -86,4 +86,6 @@ public interface IActivityService extends IService<Activity> {
      * @return
      */
     boolean updateStockNum(Long id, Integer num);
+
+
 }

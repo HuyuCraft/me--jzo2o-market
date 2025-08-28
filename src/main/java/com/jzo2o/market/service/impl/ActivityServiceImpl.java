@@ -16,6 +16,7 @@ import com.jzo2o.market.service.IActivityService;
 import com.jzo2o.market.service.ICouponService;
 import com.jzo2o.market.service.ICouponWriteOffService;
 import com.jzo2o.mysql.utils.PageUtils;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +41,7 @@ import static com.jzo2o.market.enums.ActivityStatusEnum.*;
  * @since 2023-09-16
  */
 @Service
+@Slf4j
 public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> implements IActivityService {
     private static final int MILLION = 1000000;
 
@@ -184,7 +186,15 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
         });
         //写入redis
         redisTemplate.opsForValue().set(ACTIVITY_CACHE_LIST, JsonUtils.toJsonStr(seizeCouponInfoResDTOS));
-
+        //同步库存
+        // 将待生效的活动库存写入redis
+        activities.stream().filter(v->getStatus(v.getDistributeStartTime(),v.getDistributeEndTime(),v.getStatus())==1).forEach(v->{
+            redisTemplate.opsForHash().put(String.format(COUPON_RESOURCE_STOCK, v.getId() % 10), v.getId(), v.getStockNum());
+        });
+        // 对于已生效的活动库存没有同步时再进行同步
+        activities.stream().filter(v->getStatus(v.getDistributeStartTime(),v.getDistributeEndTime(),v.getStatus())==2).forEach(v->{
+            redisTemplate.opsForHash().putIfAbsent(String.format(COUPON_RESOURCE_STOCK, v.getId() % 10), v.getId(), v.getStockNum());
+        });
 
     }
 

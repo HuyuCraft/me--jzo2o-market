@@ -87,4 +87,10 @@ public interface ICouponService extends IService<Coupon> {
      */
     void processExpireCoupon();
 
+    /**
+     * 抢券结果同步
+     * @param activityId
+     * @param userId
+     */
+    void seizeCouponSync(Long activityId, Long userId);
 }

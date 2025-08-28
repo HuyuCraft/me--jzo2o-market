@@ -3,6 +3,8 @@ package com.jzo2o.market.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.jzo2o.api.customer.CommonUserApi;
+import com.jzo2o.api.customer.dto.response.CommonUserResDTO;
 import com.jzo2o.api.market.dto.request.CouponUseBackReqDTO;
 import com.jzo2o.api.market.dto.request.CouponUseReqDTO;
 import com.jzo2o.api.market.dto.response.AvailableCouponsResDTO;
@@ -78,6 +80,9 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
     @Resource
     private ICouponWriteOffService couponWriteOffService;
 
+    @Resource
+    private CommonUserApi commonUserApi;
+
     @Override
     public PageResult<CouponInfoResDTO> queryForPageOfOperation(CouponOperationPageQueryReqDTO couponOperationPageQueryReqDTO) {
         // 1.数据校验
@@ -136,7 +141,50 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
 
     @Override
     public void seizeCoupon(SeizeCouponReqDTO seizeCouponReqDTO) {
+        // 1.校验活动开始时间或结束
+        // 抢券时间
+        ActivityInfoResDTO activity = activityService.getActivityInfoByIdFromCache(seizeCouponReqDTO.getId());
+        LocalDateTime now = DateUtils.now();
+        if (activity == null ||
+                activity.getDistributeStartTime().isAfter(now)) {
+            throw new CommonException(SEIZE_COUPON_FAILD, "活动未开始");
+        }
+        if (activity.getDistributeEndTime().isBefore(now)) {
+            throw new CommonException(SEIZE_COUPON_FAILD, "活动已结束");
+        }
 
+        // 2.抢券准备
+//         key: 抢券同步队列，资源库存,抢券列表
+//         argv：抢券id,用户id
+        int index = (int) (seizeCouponReqDTO.getId() % 10);
+        // 同步队列redisKey
+        String couponSeizeSyncRedisKey = RedisSyncQueueUtils.getQueueRedisKey(COUPON_SEIZE_SYNC_QUEUE_NAME, index);
+        // 资源库存redisKey
+        String resourceStockRedisKey = String.format(COUPON_RESOURCE_STOCK, index);
+        // 抢券列表
+        String couponSeizeListRedisKey = String.format(COUPON_SEIZE_LIST, activity.getId(), index);
+
+        log.debug("seize coupon keys -> couponSeizeListRedisKey->{},resourceStockRedisKey->{},couponSeizeListRedisKey->{},seizeCouponReqDTO.getId()->{},UserContext.currentUserId():{}",
+                couponSeizeListRedisKey, resourceStockRedisKey, couponSeizeListRedisKey, seizeCouponReqDTO.getId(), UserContext.currentUserId());
+        // 3.抢券结果
+        Object execute = redisTemplate.execute(seizeCouponScript, Arrays.asList(couponSeizeSyncRedisKey, resourceStockRedisKey, couponSeizeListRedisKey),
+                seizeCouponReqDTO.getId(), UserContext.currentUserId());
+        log.debug("seize coupon result : {}", execute);
+        // 4.处理lua脚本结果
+        if (execute == null) {
+            throw new CommonException(SEIZE_COUPON_FAILD, "抢券失败");
+        }
+        long result = NumberUtils.parseLong(execute.toString());
+        if (result > 0) {
+            return;
+        }
+        if (result == -1) {
+            throw new CommonException(SEIZE_COUPON_FAILD, "限领一张");
+        }
+        if (result == -2 || result == -4) {
+            throw new CommonException(SEIZE_COUPON_FAILD, "已抢光!");
+        }
+        throw new CommonException(SEIZE_COUPON_FAILD, "抢券失败");
     }
 
     @Override
@@ -277,4 +325,41 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
                 .le(Coupon::getValidityTime, DateUtils.now())
                 .update();
     }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void seizeCouponSync(Long activityId, Long userId){
+        // 1.获取活动
+        Activity activity = activityService.getById(activityId);
+        if (activity == null) {
+            return;
+        }
+        CommonUserResDTO commonUserResDTO = commonUserApi.findById(userId);
+        if(commonUserResDTO == null){
+            return;
+        }
+        // 2.新增优惠券
+        Coupon coupon = new Coupon();
+        coupon.setId(IdUtils.getSnowflakeNextId());
+        coupon.setActivityId(activityId);
+        coupon.setUserId(userId);
+        coupon.setUserName(commonUserResDTO.getNickname());
+        coupon.setUserPhone(commonUserResDTO.getPhone());
+        coupon.setName(activity.getName());
+        coupon.setType(activity.getType());
+        coupon.setDiscountAmount(activity.getDiscountAmount());
+        coupon.setDiscountRate(activity.getDiscountRate());
+        coupon.setAmountCondition(activity.getAmountCondition());
+        coupon.setValidityTime(DateUtils.now().plusDays(activity.getValidityDays()));
+        coupon.setStatus(CouponStatusEnum.NO_USE.getStatus());
+
+        boolean save = save(coupon);
+        //扣减库存
+        boolean b = activityService.updateStockNum(activity.getId(), 1);
+        if(!b || !save){
+            throw new CommonException("优惠券同步失败");
+        }
+    }
+
+
 }

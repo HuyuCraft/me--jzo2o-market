@@ -3,15 +3,13 @@ package com.jzo2o.market.handler;
 import com.jzo2o.market.service.IActivityService;
 import com.jzo2o.market.service.ICouponService;
 import com.jzo2o.redis.annotations.Lock;
-import com.jzo2o.redis.constants.RedisSyncQueueConstants;
 import com.jzo2o.redis.sync.SyncManager;
 import com.xxl.job.core.handler.annotation.XxlJob;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 
-import static com.jzo2o.market.constants.RedisConstants.Formatter.*;
-import static com.jzo2o.market.constants.RedisConstants.RedisKey.COUPON_SEIZE_SYNC_QUEUE_NAME;
+import static com.jzo2o.market.constants.RedisConstants.Formatter.ACTIVITY_FINISHED;
 
 @Component
 public class XxlJobHandler {
@@ -27,6 +25,9 @@ public class XxlJobHandler {
 
     @Resource
     private IssuedCouponHandlerJob issuedCouponHandlerJob;
+
+    @Resource
+    private SeizeCouponHandlerJob seizeCouponHandlerJob;
 
     /**
      * 活动预热每分钟执行一次
@@ -71,6 +72,15 @@ public class XxlJobHandler {
     @XxlJob("issueCouponJob")
     public void issueCouponJob() {
         issuedCouponHandlerJob.start();
+    }
+
+    /**
+     * 抢券同步队列
+     * 5s一次
+     */
+    @XxlJob("seizeCouponSyncJob")
+    public void seizeCouponSyncJob() {
+        seizeCouponHandlerJob.start();
     }
 
 
