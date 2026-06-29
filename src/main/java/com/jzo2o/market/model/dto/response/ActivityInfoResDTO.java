@@ -16,6 +16,8 @@ public class ActivityInfoResDTO {
     private String name;
     @ApiModelProperty("优惠券类型，1：满减，2：折扣")
     private Integer type;
+    @ApiModelProperty("领取方式 0:线上领取，1：自动发放")
+    private Integer drawType;
     @ApiModelProperty("满减限额，0：表示无门槛，其他值：最低消费金额")
     private BigDecimal amountCondition;
     @ApiModelProperty("折扣率，折扣类型的折扣率，例如：8,打8折")

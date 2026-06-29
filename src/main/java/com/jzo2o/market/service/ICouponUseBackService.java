@@ -15,4 +15,5 @@ import java.time.LocalDateTime;
  */
 public interface ICouponUseBackService extends IService<CouponUseBack> {
 
+    void add(Long couponId, Long userId, LocalDateTime writeOffTime);
 }

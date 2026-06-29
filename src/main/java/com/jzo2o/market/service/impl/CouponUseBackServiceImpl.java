@@ -22,4 +22,15 @@ import java.time.LocalDateTime;
 @Service
 public class CouponUseBackServiceImpl extends ServiceImpl<CouponUseBackMapper, CouponUseBack> implements ICouponUseBackService {
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void add(Long couponId, Long userId, LocalDateTime writeOffTime) {
+        CouponUseBack couponUseBack = new CouponUseBack();
+        couponUseBack.setId(IdUtils.getSnowflakeNextId());
+        couponUseBack.setCouponId(couponId);
+        couponUseBack.setUserId(userId);
+        couponUseBack.setUseBackTime(DateUtils.now());
+        couponUseBack.setWriteOffTime(writeOffTime);
+        baseMapper.insert(couponUseBack);
+    }
 }

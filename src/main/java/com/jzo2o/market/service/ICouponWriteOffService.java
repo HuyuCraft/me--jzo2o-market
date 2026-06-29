@@ -13,5 +13,19 @@ import com.baomidou.mybatisplus.extension.service.IService;
  */
 public interface ICouponWriteOffService extends IService<CouponWriteOff> {
 
+    /**
+     * 根据用户id和订单id查询核销记录
+     *
+     * @param userId
+     * @param ordersId
+     * @return
+     */
+    CouponWriteOff queryByUserIdIdAndOrdersId(Long userId, Long ordersId);
 
+    /**
+     * 根据获取活动id统计核销量
+     * @param activityId
+     * @return
+     */
+    Long countByActivityId(Long activityId);
 }

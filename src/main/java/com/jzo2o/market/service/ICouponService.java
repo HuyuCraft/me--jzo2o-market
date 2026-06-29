@@ -24,5 +24,73 @@ import java.util.List;
  */
 public interface ICouponService extends IService<Coupon> {
 
+    /**
+     * 运营端查询同一个活动的优惠券
+     * @param couponOperationPageQueryReqDTO
+     * @return
+     */
+    PageResult<CouponInfoResDTO> queryForPageOfOperation(CouponOperationPageQueryReqDTO couponOperationPageQueryReqDTO);
 
+    /**
+     * 滚动查询用户优惠券列表
+     *
+     * @param lastId 上一批查询最后一条优惠券的id
+     * @param userId 查询用户的id
+     * @param status 优惠券状态
+     * @return 优惠券列表
+     */
+    List<CouponInfoResDTO> queryForList(Long lastId, Long userId, Integer status);
+
+    /**
+     * 抢券
+     *
+     * @param seizeCouponReqDTO
+     */
+    void seizeCoupon(SeizeCouponReqDTO seizeCouponReqDTO);
+
+    /**
+     * 获取可用优惠券列表
+     * @param totalAmount
+     * @return
+     */
+    List<AvailableCouponsResDTO> getAvailable(Long userId,BigDecimal totalAmount);
+
+    /**
+     * 使用优惠券
+     * @param couponUseReqDTO
+     */
+    CouponUseResDTO use(CouponUseReqDTO couponUseReqDTO);
+
+    /**
+     * 优惠券回退逻辑，并且
+     *
+     * @param couponUseBackReqDTO
+     */
+    void useBack(CouponUseBackReqDTO couponUseBackReqDTO);
+
+    /**
+     * 作废指定活动未使用的优惠券
+     * @param activityId
+     */
+    void revoke(Long activityId);
+
+    /**
+     * 统计获取优惠券领取数量
+     *
+     * @param activityId
+     * @return
+     */
+    Long countReceiveNumByActivityId(Long activityId);
+
+    /**
+     * 过期优惠券处理
+     */
+    void processExpireCoupon();
+
+    /**
+     * 抢券结果同步
+     * @param activityId
+     * @param userId
+     */
+    void seizeCouponSync(Long activityId, Long userId);
 }
